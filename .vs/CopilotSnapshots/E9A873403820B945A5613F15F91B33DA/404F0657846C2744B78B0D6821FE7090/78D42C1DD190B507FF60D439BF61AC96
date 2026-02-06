@@ -1,0 +1,279 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:ChoreCompanion.ViewModels"
+             xmlns:converters="clr-namespace:ChoreCompanion.Converters"
+             x:Class="ChoreCompanion.MainPage"
+             x:DataType="viewmodels:MainPageViewModel"
+             Title="Chore Companion">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <converters:BoolToColorConverter x:Key="BoolToColorConverter"/>
+            <converters:BoolToDeleteModeColorConverter x:Key="BoolToDeleteModeColorConverter"/>
+            <converters:InverseBoolConverter x:Key="InverseBoolConverter"/>
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="*,Auto">
+        <!-- Main Content Area -->
+        <Grid Grid.Row="0" Padding="16">
+            <!-- Empty State -->
+            <VerticalStackLayout 
+                IsVisible="{Binding Chores.Count, Converter={StaticResource InverseBoolConverter}}"
+                VerticalOptions="Center"
+                HorizontalOptions="Center"
+                Spacing="16">
+                <Label 
+                    Text="🏠"
+                    FontSize="64"
+                    HorizontalOptions="Center"/>
+                <Label 
+                    Text="No chores yet!"
+                    FontSize="24"
+                    FontAttributes="Bold"
+                    HorizontalOptions="Center"/>
+                <Label 
+                    Text="Tap 'Create' to add your first chore"
+                    FontSize="16"
+                    TextColor="Gray"
+                    HorizontalOptions="Center"/>
+            </VerticalStackLayout>
+
+            <!-- Chore List -->
+            <CollectionView 
+                ItemsSource="{Binding Chores}"
+                SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:ChoreItem"
+                                  xmlns:models="clr-namespace:ChoreCompanion.Models">
+                        <SwipeView>
+                            <SwipeView.RightItems>
+                                <SwipeItems>
+                                    <SwipeItem 
+                                        Text="Delete"
+                                        BackgroundColor="#E74C3C"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainPageViewModel}}, Path=DeleteChoreCommand}"
+                                        CommandParameter="{Binding .}"/>
+                                </SwipeItems>
+                            </SwipeView.RightItems>
+                            
+                            <Frame 
+                                Margin="0,4"
+                                Padding="16"
+                                CornerRadius="12"
+                                BorderColor="Transparent"
+                                BackgroundColor="{AppThemeBinding Light=#F8F9FA, Dark=#2D2D2D}">
+                                <Frame.GestureRecognizers>
+                                    <TapGestureRecognizer 
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainPageViewModel}}, Path=DeleteChoreCommand}"
+                                        CommandParameter="{Binding .}"/>
+                                </Frame.GestureRecognizers>
+                                
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <!-- Chore Name (Left) -->
+                                    <VerticalStackLayout Grid.Column="0" VerticalOptions="Center">
+                                        <Label 
+                                            Text="{Binding Name}"
+                                            FontSize="18"
+                                            FontAttributes="Bold"
+                                            TextColor="{Binding IsOverdue, Converter={StaticResource BoolToColorConverter}}"
+                                            LineBreakMode="TailTruncation"/>
+                                        <HorizontalStackLayout Spacing="4" IsVisible="{Binding IsRecurring}">
+                                            <Label Text="🔄" FontSize="12"/>
+                                            <Label 
+                                                Text="Recurring"
+                                                FontSize="12"
+                                                TextColor="Gray"/>
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+
+                                    <!-- Due Date/Time (Right) -->
+                                    <VerticalStackLayout 
+                                        Grid.Column="1" 
+                                        VerticalOptions="Center"
+                                        HorizontalOptions="End">
+                                        <Label 
+                                            Text="{Binding FormattedDueDate}"
+                                            FontSize="14"
+                                            TextColor="{Binding IsOverdue, Converter={StaticResource BoolToColorConverter}}"
+                                            HorizontalTextAlignment="End"/>
+                                        <Label 
+                                            Text="{Binding FormattedDueTime}"
+                                            FontSize="12"
+                                            TextColor="Gray"
+                                            HorizontalTextAlignment="End"/>
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </Frame>
+                        </SwipeView>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+
+        <!-- Bottom Button Bar -->
+        <Grid 
+            Grid.Row="1" 
+            ColumnDefinitions="*,*,*"
+            Padding="16"
+            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1A1A1A}">
+            <Grid.Shadow>
+                <Shadow Brush="Black" Offset="0,-2" Radius="8" Opacity="0.1"/>
+            </Grid.Shadow>
+            
+            <!-- Create Button -->
+            <Button 
+                Grid.Column="0"
+                Text="➕ Create"
+                Command="{Binding CreateItemCommand}"
+                BackgroundColor="#27AE60"
+                TextColor="White"
+                CornerRadius="8"
+                Margin="4,0"/>
+
+            <!-- Settings Button -->
+            <Button 
+                Grid.Column="1"
+                Text="⚙️ Settings"
+                Command="{Binding SettingsCommand}"
+                BackgroundColor="#9B59B6"
+                TextColor="White"
+                CornerRadius="8"
+                Margin="4,0"/>
+
+            <!-- Delete Mode Button -->
+            <Button 
+                Grid.Column="2"
+                Text="🗑️ Delete"
+                Command="{Binding ToggleDeleteModeCommand}"
+                BackgroundColor="{Binding IsDeleteMode, Converter={StaticResource BoolToDeleteModeColorConverter}}"
+                TextColor="White"
+                CornerRadius="8"
+                Margin="4,0"/>
+        </Grid>
+
+        <!-- Create Item Panel (Popup) -->
+        <Grid 
+            Grid.RowSpan="2"
+            IsVisible="{Binding IsCreatePanelVisible}"
+            BackgroundColor="#80000000">
+            <Frame 
+                VerticalOptions="Center"
+                HorizontalOptions="Center"
+                Margin="20"
+                Padding="24"
+                CornerRadius="16"
+                BackgroundColor="{AppThemeBinding Light=White, Dark=#2D2D2D}"
+                WidthRequest="350">
+                <VerticalStackLayout Spacing="16">
+                    <Label 
+                        Text="Create New Chore"
+                        FontSize="22"
+                        FontAttributes="Bold"
+                        HorizontalOptions="Center"/>
+
+                    <!-- Chore Name -->
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Chore Name" FontSize="14" TextColor="Gray"/>
+                        <Entry 
+                            Text="{Binding NewChoreName}"
+                            Placeholder="e.g., Change bed sheets"
+                            ClearButtonVisibility="WhileEditing"/>
+                    </VerticalStackLayout>
+
+                    <!-- Due Date -->
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Due Date" FontSize="14" TextColor="Gray"/>
+                        <DatePicker 
+                            Date="{Binding NewChoreDate}"
+                            MinimumDate="{x:Static sys:DateTime.Today}"
+                            xmlns:sys="clr-namespace:System;assembly=netstandard"/>
+                    </VerticalStackLayout>
+
+                    <!-- Due Time -->
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Due Time" FontSize="14" TextColor="Gray"/>
+                        <TimePicker Time="{Binding NewChoreTime}"/>
+                    </VerticalStackLayout>
+
+                    <!-- Recurring Toggle -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label 
+                            Text="Make it recurring"
+                            VerticalOptions="Center"
+                            FontSize="16"/>
+                        <Switch 
+                            Grid.Column="1"
+                            IsToggled="{Binding IsRecurring}"
+                            OnColor="#27AE60"/>
+                    </Grid>
+
+                    <!-- Recurring Interval (visible when IsRecurring is true) -->
+                    <VerticalStackLayout Spacing="4" IsVisible="{Binding IsRecurring}">
+                        <Label Text="Repeat every (days)" FontSize="14" TextColor="Gray"/>
+                        <Entry 
+                            Text="{Binding RecurringDays}"
+                            Keyboard="Numeric"
+                            Placeholder="7"/>
+                    </VerticalStackLayout>
+
+                    <!-- Action Buttons -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,8,0,0">
+                        <Button 
+                            Grid.Column="0"
+                            Text="Cancel"
+                            Command="{Binding CancelCreateCommand}"
+                            BackgroundColor="#95A5A6"
+                            TextColor="White"
+                            CornerRadius="8"/>
+                        <Button 
+                            Grid.Column="1"
+                            Text="Save"
+                            Command="{Binding SaveChoreCommand}"
+                            BackgroundColor="#27AE60"
+                            TextColor="White"
+                            CornerRadius="8"/>
+                    </Grid>
+                </VerticalStackLayout>
+            </Frame>
+        </Grid>
+
+        <!-- Settings Panel (Popup) -->
+        <Grid 
+            Grid.RowSpan="2"
+            IsVisible="{Binding IsSettingsPanelVisible}"
+            BackgroundColor="#80000000">
+            <Frame 
+                VerticalOptions="Center"
+                HorizontalOptions="Center"
+                Margin="20"
+                Padding="24"
+                CornerRadius="16"
+                BackgroundColor="{AppThemeBinding Light=White, Dark=#2D2D2D}"
+                WidthRequest="350">
+                <VerticalStackLayout Spacing="16">
+                    <Label 
+                        Text="Settings"
+                        FontSize="22"
+                        FontAttributes="Bold"
+                        HorizontalOptions="Center"/>
+
+                    <Label 
+                        Text="Settings coming soon..."
+                        FontSize="16"
+                        TextColor="Gray"
+                        HorizontalOptions="Center"
+                        Margin="0,20"/>
+
+                    <Button 
+                        Text="Close"
+                        Command="{Binding CloseSettingsCommand}"
+                        BackgroundColor="#9B59B6"
+                        TextColor="White"
+                        CornerRadius="8"/>
+                </VerticalStackLayout>
+            </Frame>
+        </Grid>
+    </Grid>
+</ContentPage>

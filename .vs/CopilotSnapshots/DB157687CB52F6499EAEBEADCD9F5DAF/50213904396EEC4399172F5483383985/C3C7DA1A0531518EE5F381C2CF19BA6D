@@ -1,0 +1,97 @@
+﻿using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
+namespace ChoreCompanion.Models;
+
+public class ChoreItem : INotifyPropertyChanged
+{
+    private string _id = Guid.NewGuid().ToString();
+    private string _name = string.Empty;
+    private DateTime _dueDateTime;
+    private bool _isRecurring;
+    private TimeSpan? _recurringInterval;
+    private bool _isOverdue;
+
+    public string Id
+    {
+        get => _id;
+        set => SetProperty(ref _id, value);
+    }
+
+    public string Name
+    {
+        get => _name;
+        set => SetProperty(ref _name, value);
+    }
+
+    public DateTime DueDateTime
+    {
+        get => _dueDateTime;
+        set
+        {
+            if (SetProperty(ref _dueDateTime, value))
+            {
+                OnPropertyChanged(nameof(FormattedDueDate));
+                OnPropertyChanged(nameof(FormattedDueTime));
+                UpdateOverdueStatus();
+            }
+        }
+    }
+
+    public bool IsRecurring
+    {
+        get => _isRecurring;
+        set => SetProperty(ref _isRecurring, value);
+    }
+
+    /// <summary>
+    /// The interval for recurring chores (e.g., 7 days, 30 days, etc.)
+    /// </summary>
+    public TimeSpan? RecurringInterval
+    {
+        get => _recurringInterval;
+        set => SetProperty(ref _recurringInterval, value);
+    }
+
+    public bool IsOverdue
+    {
+        get => _isOverdue;
+        set => SetProperty(ref _isOverdue, value);
+    }
+
+    public string FormattedDueDate => DueDateTime.ToString("MMM dd, yyyy");
+    public string FormattedDueTime => DueDateTime.ToString("HH:mm");
+
+    public void UpdateOverdueStatus()
+    {
+        IsOverdue = DateTime.Now > DueDateTime;
+    }
+
+    /// <summary>
+    /// Reschedules the chore to the next occurrence based on the recurring interval.
+    /// </summary>
+    public void RescheduleToNextOccurrence()
+    {
+        if (IsRecurring && RecurringInterval.HasValue)
+        {
+            DueDateTime = DateTime.Now.Add(RecurringInterval.Value);
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    protected bool SetProperty<T>(ref T storage, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(storage, value))
+            return false;
+
+        storage = value;
+        OnPropertyChanged(propertyName);
+        return true;
+    }
+}

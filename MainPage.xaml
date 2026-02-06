@@ -1,0 +1,792 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:ChoreCompanion.ViewModels"
+             xmlns:converters="clr-namespace:ChoreCompanion.Converters"
+             xmlns:models="clr-namespace:ChoreCompanion.Models"
+             x:Class="ChoreCompanion.MainPage"
+             x:DataType="viewmodels:MainPageViewModel"
+             Title="Chore Companion"
+             BackgroundColor="{AppThemeBinding Light=#FBF8F4, Dark=#1C1917}">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <converters:BoolToColorConverter x:Key="BoolToColorConverter"/>
+            <converters:BoolToDeleteModeColorConverter x:Key="BoolToDeleteModeColorConverter"/>
+            <converters:InverseBoolConverter x:Key="InverseBoolConverter"/>
+            <converters:PriorityToColorConverter x:Key="PriorityToColorConverter"/>
+            <converters:BoolToTextConverter x:Key="BoolToTextConverter"/>
+            <converters:BoolToOpacityConverter x:Key="BoolToOpacityConverter"/>
+            <converters:ReminderTimeToStringConverter x:Key="ReminderTimeToStringConverter"/>
+
+            <Color x:Key="PrimaryGreen">#4A7C59</Color>
+            <Color x:Key="PrimaryGreenLight">#5E9E6E</Color>
+            <Color x:Key="WarmOrange">#D97742</Color>
+            <Color x:Key="SoftBlue">#5B8FA8</Color>
+            <Color x:Key="WarmPurple">#8B6B99</Color>
+            <Color x:Key="CozyRed">#C45B5B</Color>
+            <Color x:Key="MutedGray">#9CA3AF</Color>
+            <Color x:Key="WarmGray">#78716C</Color>
+            <Color x:Key="CalendarTeal">#4A8B7F</Color>
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- ═══════════════════════ HEADER ═══════════════════════ -->
+        <Frame 
+            Grid.Row="0"
+            Padding="20,16"
+            CornerRadius="0"
+            BorderColor="Transparent"
+            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}"
+            HasShadow="False">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Label Grid.Column="0" Text="🏡" FontSize="28" VerticalOptions="Center"/>
+                <VerticalStackLayout Grid.Column="1" Margin="12,0,0,0" VerticalOptions="Center">
+                    <Label 
+                        Text="Chore Companion"
+                        FontSize="20"
+                        FontAttributes="Bold"
+                        TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                    <Label 
+                        Text="{Binding Chores.Count, StringFormat='{0} tasks to tackle'}"
+                        FontSize="13"
+                        TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"/>
+                </VerticalStackLayout>
+                <Frame
+                    Grid.Column="2"
+                    Padding="10,6"
+                    CornerRadius="16"
+                    BorderColor="Transparent"
+                    BackgroundColor="{AppThemeBinding Light=#F0EDE8, Dark=#3D3836}"
+                    HasShadow="False"
+                    VerticalOptions="Center">
+                    <Label 
+                        Text="{Binding TodayDateString}"
+                        FontSize="12"
+                        FontAttributes="Bold"
+                        TextColor="{StaticResource PrimaryGreen}"/>
+                </Frame>
+            </Grid>
+        </Frame>
+
+        <!-- ═══════════════════════ MAIN CONTENT ═══════════════════════ -->
+        <Grid Grid.Row="1" Padding="16,8,16,16">
+            <!-- Empty State -->
+            <Frame 
+                IsVisible="{Binding HasChores, Converter={StaticResource InverseBoolConverter}}"
+                VerticalOptions="Center"
+                HorizontalOptions="Center"
+                Padding="40,48"
+                CornerRadius="24"
+                BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}"
+                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}"
+                HasShadow="False">
+                <VerticalStackLayout Spacing="16" HorizontalOptions="Center">
+                    <Grid WidthRequest="100" HeightRequest="100" HorizontalOptions="Center">
+                        <Ellipse Fill="{AppThemeBinding Light=#F0EDE8, Dark=#3D3836}" WidthRequest="100" HeightRequest="100"/>
+                        <Label Text="🧹" FontSize="48" HorizontalOptions="Center" VerticalOptions="Center"/>
+                    </Grid>
+                    <Label 
+                        Text="All tidy here!"
+                        FontSize="22" FontAttributes="Bold"
+                        TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"
+                        HorizontalOptions="Center"/>
+                    <Label 
+                        Text="Add your first chore to get started&#x0a;and keep your home sparkling ✨"
+                        FontSize="14"
+                        TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"
+                        HorizontalOptions="Center" HorizontalTextAlignment="Center" LineHeight="1.4"/>
+                    <Button 
+                        Text="＋  Add First Chore"
+                        Command="{Binding CreateItemCommand}"
+                        BackgroundColor="{StaticResource PrimaryGreen}"
+                        TextColor="White" CornerRadius="12"
+                        FontSize="15" FontAttributes="Bold"
+                        Padding="24,14" Margin="0,8,0,0"/>
+                </VerticalStackLayout>
+            </Frame>
+
+            <!-- Chore List -->
+            <CollectionView 
+                ItemsSource="{Binding Chores}"
+                SelectionMode="None"
+                IsVisible="{Binding HasChores}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:ChoreItem">
+                        <SwipeView Margin="0,4">
+                            <SwipeView.RightItems>
+                                <SwipeItems>
+                                    <SwipeItem 
+                                        Text="🗑️ Delete"
+                                        BackgroundColor="{StaticResource CozyRed}"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainPageViewModel}}, Path=DeleteChoreCommand}"
+                                        CommandParameter="{Binding .}"/>
+                                </SwipeItems>
+                            </SwipeView.RightItems>
+
+                            <Frame 
+                                Padding="0" CornerRadius="16"
+                                BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}"
+                                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}"
+                                HasShadow="False">
+                                <Frame.GestureRecognizers>
+                                    <!-- FIX: Tap opens edit, not delete -->
+                                    <TapGestureRecognizer 
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainPageViewModel}}, Path=TapChoreCommand}"
+                                        CommandParameter="{Binding .}"/>
+                                </Frame.GestureRecognizers>
+
+                                <Grid ColumnDefinitions="6,*">
+                                    <BoxView 
+                                        Grid.Column="0" CornerRadius="3,0,0,3"
+                                        VerticalOptions="Fill" HorizontalOptions="Fill"
+                                        Color="{Binding Priority, Converter={StaticResource PriorityToColorConverter}}"/>
+
+                                    <Grid 
+                                        Grid.Column="1" Padding="14,12"
+                                        ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                                        ColumnSpacing="12" RowSpacing="6">
+
+                                        <Label 
+                                            Grid.Row="0" Grid.Column="0"
+                                            Text="{Binding Name}"
+                                            FontSize="16" FontAttributes="Bold"
+                                            TextColor="{Binding IsOverdue, Converter={StaticResource BoolToColorConverter}}"
+                                            LineBreakMode="TailTruncation" VerticalOptions="Center"/>
+
+                                        <Frame
+                                            Grid.Row="0" Grid.Column="1"
+                                            Padding="10,4" CornerRadius="10"
+                                            BorderColor="Transparent"
+                                            BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#3D3836}"
+                                            HasShadow="False" VerticalOptions="Center">
+                                            <HorizontalStackLayout Spacing="4">
+                                                <Label Text="📅" FontSize="11" VerticalOptions="Center"/>
+                                                <Label 
+                                                    Text="{Binding FormattedDueDate}" FontSize="12" FontAttributes="Bold"
+                                                    TextColor="{Binding IsOverdue, Converter={StaticResource BoolToColorConverter}}"
+                                                    VerticalOptions="Center"/>
+                                            </HorizontalStackLayout>
+                                        </Frame>
+
+                                        <HorizontalStackLayout 
+                                            Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Spacing="12">
+                                            <HorizontalStackLayout Spacing="4" IsVisible="{Binding HasCategory}">
+                                                <Label Text="🏷️" FontSize="11" VerticalOptions="Center"/>
+                                                <Label Text="{Binding Category}" FontSize="12" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" VerticalOptions="Center"/>
+                                            </HorizontalStackLayout>
+                                            <HorizontalStackLayout Spacing="4" IsVisible="{Binding HasDuration}">
+                                                <Label Text="⏱️" FontSize="11" VerticalOptions="Center"/>
+                                                <Label Text="{Binding FormattedDuration}" FontSize="12" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" VerticalOptions="Center"/>
+                                            </HorizontalStackLayout>
+                                            <HorizontalStackLayout Spacing="4" IsVisible="{Binding IsRecurring}">
+                                                <Label Text="🔁" FontSize="11" VerticalOptions="Center"/>
+                                                <Label Text="Repeats" FontSize="12" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" VerticalOptions="Center"/>
+                                            </HorizontalStackLayout>
+                                            <HorizontalStackLayout Spacing="4">
+                                                <Label Text="🕐" FontSize="11" VerticalOptions="Center"/>
+                                                <Label Text="{Binding FormattedDueTime}" FontSize="12" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" VerticalOptions="Center"/>
+                                            </HorizontalStackLayout>
+                                        </HorizontalStackLayout>
+                                    </Grid>
+                                </Grid>
+                            </Frame>
+                        </SwipeView>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+
+        <!-- ═══════════════════════ BOTTOM BAR ═══════════════════════ -->
+        <Frame 
+            Grid.Row="2" Padding="12,10,12,12"
+            CornerRadius="0" BorderColor="Transparent"
+            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}"
+            HasShadow="False">
+            <Frame.Shadow>
+                <Shadow Brush="{AppThemeBinding Light=#44403C, Dark=#000000}" Offset="0,-4" Radius="16" Opacity="0.08"/>
+            </Frame.Shadow>
+
+            <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="6">
+                <Button 
+                    Grid.Column="0" Text="➕ Add"
+                    BackgroundColor="{StaticResource PrimaryGreen}" TextColor="White"
+                    CornerRadius="12" FontSize="12" FontAttributes="Bold" HeightRequest="48"
+                    Command="{Binding CreateItemCommand}"/>
+                <Button 
+                    Grid.Column="1" Text="📋 Templates"
+                    BackgroundColor="{StaticResource SoftBlue}" TextColor="White"
+                    CornerRadius="12" FontSize="11" FontAttributes="Bold" HeightRequest="48"
+                    Command="{Binding ShowTemplatesCommand}"/>
+                <Button 
+                    Grid.Column="2" Text="📆 Calendar"
+                    BackgroundColor="{StaticResource CalendarTeal}" TextColor="White"
+                    CornerRadius="12" FontSize="11" FontAttributes="Bold" HeightRequest="48"
+                    Command="{Binding ShowCalendarCommand}"/>
+                <Button 
+                    Grid.Column="3" Text="⚙️ Settings"
+                    BackgroundColor="{StaticResource WarmPurple}" TextColor="White"
+                    CornerRadius="12" FontSize="11" FontAttributes="Bold" HeightRequest="48"
+                    Command="{Binding SettingsCommand}"/>
+                <Button 
+                    Grid.Column="4" Text="🗑️ Delete"
+                    BackgroundColor="{Binding IsDeleteMode, Converter={StaticResource BoolToDeleteModeColorConverter}}"
+                    TextColor="White" CornerRadius="12" FontSize="11" FontAttributes="Bold" HeightRequest="48"
+                    Command="{Binding ToggleDeleteModeCommand}"/>
+            </Grid>
+        </Frame>
+
+        <!-- ═══════════════════════ CREATE PANEL ═══════════════════════ -->
+        <Grid 
+            Grid.RowSpan="3"
+            IsVisible="{Binding IsCreatePanelVisible}"
+            BackgroundColor="#99000000">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding CancelCreateCommand}"/>
+            </Grid.GestureRecognizers>
+
+            <Frame 
+                VerticalOptions="Center" HorizontalOptions="Center"
+                Margin="20" Padding="0" CornerRadius="24"
+                BorderColor="Transparent"
+                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}"
+                WidthRequest="360" MaximumHeightRequest="620" HasShadow="True">
+                <Frame.Shadow>
+                    <Shadow Brush="Black" Offset="0,8" Radius="24" Opacity="0.25"/>
+                </Frame.Shadow>
+                <Frame.GestureRecognizers>
+                    <TapGestureRecognizer/>
+                </Frame.GestureRecognizers>
+
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Frame Grid.Row="0" Padding="20,18" CornerRadius="24" BorderColor="Transparent" BackgroundColor="{StaticResource PrimaryGreen}" HasShadow="False">
+                        <HorizontalStackLayout HorizontalOptions="Center" Spacing="10">
+                            <Label Text="✨" FontSize="22"/>
+                            <Label Text="New Chore" FontSize="20" FontAttributes="Bold" TextColor="White" VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+                    </Frame>
+
+                    <ScrollView Grid.Row="1" Padding="20,16">
+                        <VerticalStackLayout Spacing="16">
+                            <!-- Chore Name -->
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="🏷️ Chore Name" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                <Frame Padding="0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                    <Entry Text="{Binding NewChoreName}" Placeholder="e.g., Change bed sheets" PlaceholderColor="{AppThemeBinding Light=#A8A29E, Dark=#78716C}" ClearButtonVisibility="WhileEditing" FontSize="15" Margin="14,10"/>
+                                </Frame>
+                            </VerticalStackLayout>
+
+                            <!-- Category & Priority -->
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                <VerticalStackLayout Spacing="6">
+                                    <Label Text="📁 Category" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                    <Frame Padding="0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                        <Picker ItemsSource="{Binding Categories}" SelectedItem="{Binding NewChoreCategory}" FontSize="14" Margin="10,0"/>
+                                    </Frame>
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1" Spacing="6">
+                                    <Label Text="🎯 Priority" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                    <Frame Padding="0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                        <Picker ItemsSource="{Binding Priorities}" SelectedItem="{Binding NewChorePriority}" FontSize="14" Margin="10,0"/>
+                                    </Frame>
+                                </VerticalStackLayout>
+                            </Grid>
+
+                            <!-- Due Date & Time -->
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                <VerticalStackLayout Spacing="6">
+                                    <Label Text="📅 Due Date" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                    <Frame Padding="4,0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                        <DatePicker Date="{Binding NewChoreDate}" MinimumDate="{Binding MinimumChoreDate}" FontSize="14"/>
+                                    </Frame>
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1" Spacing="6">
+                                    <Label Text="🕐 Due Time" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                    <Frame Padding="4,0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                        <TimePicker Time="{Binding NewChoreTime}" FontSize="14"/>
+                                    </Frame>
+                                </VerticalStackLayout>
+                            </Grid>
+
+                            <!-- Duration -->
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="⏱️ Duration (minutes)" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                <Frame Padding="0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                    <Entry Text="{Binding NewChoreDurationMinutes}" Keyboard="Numeric" Placeholder="30" PlaceholderColor="{AppThemeBinding Light=#A8A29E, Dark=#78716C}" FontSize="15" Margin="14,10"/>
+                                </Frame>
+                            </VerticalStackLayout>
+
+                            <!-- Notes -->
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="📝 Notes" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                <Frame Padding="0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                    <Editor Text="{Binding NewChoreNotes}" Placeholder="Additional instructions..." PlaceholderColor="{AppThemeBinding Light=#A8A29E, Dark=#78716C}" HeightRequest="70" AutoSize="TextChanges" FontSize="14" Margin="14,10"/>
+                                </Frame>
+                            </VerticalStackLayout>
+
+                            <!-- Toggle Options -->
+                            <Frame Padding="14" CornerRadius="16" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                <VerticalStackLayout Spacing="12">
+                                    <!-- Recurring -->
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Label Grid.Column="0" Text="🔁" FontSize="18" VerticalOptions="Center"/>
+                                        <Label Grid.Column="1" Text="Make it recurring" VerticalOptions="Center" FontSize="14" Margin="10,0,0,0" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                        <Switch Grid.Column="2" IsToggled="{Binding IsRecurring}" OnColor="{StaticResource PrimaryGreen}"/>
+                                    </Grid>
+                                    <Frame IsVisible="{Binding IsRecurring}" Padding="12,10" CornerRadius="10" BorderColor="Transparent" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}" HasShadow="False" Margin="28,0,0,0">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="Repeat every" VerticalOptions="Center" FontSize="13" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"/>
+                                            <Entry Text="{Binding RecurringDays}" Keyboard="Numeric" WidthRequest="50" FontSize="14" HorizontalTextAlignment="Center"/>
+                                            <Label Text="days" VerticalOptions="Center" FontSize="13" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"/>
+                                        </HorizontalStackLayout>
+                                    </Frame>
+
+                                    <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}"/>
+
+                                    <!-- Notification -->
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Label Grid.Column="0" Text="🔔" FontSize="18" VerticalOptions="Center"/>
+                                        <Label Grid.Column="1" Text="Enable reminder" VerticalOptions="Center" FontSize="14" Margin="10,0,0,0" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                        <Switch Grid.Column="2" IsToggled="{Binding NewChoreNotificationEnabled}" OnColor="{StaticResource WarmOrange}"/>
+                                    </Grid>
+                                    <!-- FIX: Remind me picker now properly bound -->
+                                    <Frame IsVisible="{Binding NewChoreNotificationEnabled}" Padding="12,10" CornerRadius="10" BorderColor="Transparent" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}" HasShadow="False" Margin="28,0,0,0">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="Remind me" VerticalOptions="Center" FontSize="13" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"/>
+                                            <Picker ItemsSource="{Binding ReminderTimeOptions}" SelectedIndex="{Binding SelectedReminderTimeIndex}" FontSize="13"/>
+                                        </HorizontalStackLayout>
+                                    </Frame>
+
+                                    <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" IsVisible="{Binding IsNotUsingTemplate}"/>
+
+                                    <!-- Save as Template -->
+                                    <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsNotUsingTemplate}">
+                                        <Label Grid.Column="0" Text="💾" FontSize="18" VerticalOptions="Center"/>
+                                        <Label Grid.Column="1" Text="Save as template" VerticalOptions="Center" FontSize="14" Margin="10,0,0,0" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                        <Switch Grid.Column="2" IsToggled="{Binding SaveAsTemplate}" OnColor="{StaticResource SoftBlue}"/>
+                                    </Grid>
+                                </VerticalStackLayout>
+                            </Frame>
+                        </VerticalStackLayout>
+                    </ScrollView>
+
+                    <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="12" Padding="20,12,20,20">
+                        <Button Grid.Column="0" Text="Cancel" Command="{Binding CancelCreateCommand}" BackgroundColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}" CornerRadius="12" FontSize="15" FontAttributes="Bold" HeightRequest="48"/>
+                        <Button Grid.Column="1" Text="Save Chore" Command="{Binding SaveChoreCommand}" BackgroundColor="{StaticResource PrimaryGreen}" TextColor="White" CornerRadius="12" FontSize="15" FontAttributes="Bold" HeightRequest="48"/>
+                    </Grid>
+                </Grid>
+            </Frame>
+        </Grid>
+
+        <!-- ═══════════════════════ EDIT PANEL ═══════════════════════ -->
+        <Grid 
+            Grid.RowSpan="3"
+            IsVisible="{Binding IsEditPanelVisible}"
+            BackgroundColor="#99000000">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding CancelEditCommand}"/>
+            </Grid.GestureRecognizers>
+
+            <Frame 
+                VerticalOptions="Center" HorizontalOptions="Center"
+                Margin="20" Padding="0" CornerRadius="24"
+                BorderColor="Transparent"
+                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}"
+                WidthRequest="360" MaximumHeightRequest="620" HasShadow="True">
+                <Frame.Shadow>
+                    <Shadow Brush="Black" Offset="0,8" Radius="24" Opacity="0.25"/>
+                </Frame.Shadow>
+                <Frame.GestureRecognizers>
+                    <TapGestureRecognizer/>
+                </Frame.GestureRecognizers>
+
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Frame Grid.Row="0" Padding="20,18" CornerRadius="24" BorderColor="Transparent" BackgroundColor="{StaticResource WarmOrange}" HasShadow="False">
+                        <HorizontalStackLayout HorizontalOptions="Center" Spacing="10">
+                            <Label Text="✏️" FontSize="22"/>
+                            <Label Text="Edit Chore" FontSize="20" FontAttributes="Bold" TextColor="White" VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+                    </Frame>
+
+                    <ScrollView Grid.Row="1" Padding="20,16">
+                        <VerticalStackLayout Spacing="16">
+                            <!-- Name -->
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="🏷️ Chore Name" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                <Frame Padding="0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                    <Entry Text="{Binding EditChoreName}" Placeholder="Chore name" PlaceholderColor="{AppThemeBinding Light=#A8A29E, Dark=#78716C}" ClearButtonVisibility="WhileEditing" FontSize="15" Margin="14,10"/>
+                                </Frame>
+                            </VerticalStackLayout>
+
+                            <!-- Category & Priority -->
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                <VerticalStackLayout Spacing="6">
+                                    <Label Text="📁 Category" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                    <Frame Padding="0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                        <Picker ItemsSource="{Binding Categories}" SelectedItem="{Binding EditChoreCategory}" FontSize="14" Margin="10,0"/>
+                                    </Frame>
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1" Spacing="6">
+                                    <Label Text="🎯 Priority" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                    <Frame Padding="0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                        <Picker ItemsSource="{Binding Priorities}" SelectedItem="{Binding EditChorePriority}" FontSize="14" Margin="10,0"/>
+                                    </Frame>
+                                </VerticalStackLayout>
+                            </Grid>
+
+                            <!-- Due Date & Time -->
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                <VerticalStackLayout Spacing="6">
+                                    <Label Text="📅 Due Date" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                    <Frame Padding="4,0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                        <DatePicker Date="{Binding EditChoreDate}" FontSize="14"/>
+                                    </Frame>
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1" Spacing="6">
+                                    <Label Text="🕐 Due Time" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                    <Frame Padding="4,0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                        <TimePicker Time="{Binding EditChoreTime}" FontSize="14"/>
+                                    </Frame>
+                                </VerticalStackLayout>
+                            </Grid>
+
+                            <!-- Duration -->
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="⏱️ Duration (minutes)" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                <Frame Padding="0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                    <Entry Text="{Binding EditChoreDurationMinutes}" Keyboard="Numeric" Placeholder="30" PlaceholderColor="{AppThemeBinding Light=#A8A29E, Dark=#78716C}" FontSize="15" Margin="14,10"/>
+                                </Frame>
+                            </VerticalStackLayout>
+
+                            <!-- Notes -->
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="📝 Notes" FontSize="13" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                <Frame Padding="0" CornerRadius="12" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                    <Editor Text="{Binding EditChoreNotes}" Placeholder="Additional instructions..." PlaceholderColor="{AppThemeBinding Light=#A8A29E, Dark=#78716C}" HeightRequest="70" AutoSize="TextChanges" FontSize="14" Margin="14,10"/>
+                                </Frame>
+                            </VerticalStackLayout>
+
+                            <!-- Toggles -->
+                            <Frame Padding="14" CornerRadius="16" BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False">
+                                <VerticalStackLayout Spacing="12">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Label Grid.Column="0" Text="🔁" FontSize="18" VerticalOptions="Center"/>
+                                        <Label Grid.Column="1" Text="Make it recurring" VerticalOptions="Center" FontSize="14" Margin="10,0,0,0" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                        <Switch Grid.Column="2" IsToggled="{Binding EditIsRecurring}" OnColor="{StaticResource PrimaryGreen}"/>
+                                    </Grid>
+                                    <Frame IsVisible="{Binding EditIsRecurring}" Padding="12,10" CornerRadius="10" BorderColor="Transparent" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}" HasShadow="False" Margin="28,0,0,0">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="Repeat every" VerticalOptions="Center" FontSize="13" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"/>
+                                            <Entry Text="{Binding EditRecurringDays}" Keyboard="Numeric" WidthRequest="50" FontSize="14" HorizontalTextAlignment="Center"/>
+                                            <Label Text="days" VerticalOptions="Center" FontSize="13" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"/>
+                                        </HorizontalStackLayout>
+                                    </Frame>
+
+                                    <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}"/>
+
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Label Grid.Column="0" Text="🔔" FontSize="18" VerticalOptions="Center"/>
+                                        <Label Grid.Column="1" Text="Enable reminder" VerticalOptions="Center" FontSize="14" Margin="10,0,0,0" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                        <Switch Grid.Column="2" IsToggled="{Binding EditChoreNotificationEnabled}" OnColor="{StaticResource WarmOrange}"/>
+                                    </Grid>
+                                    <Frame IsVisible="{Binding EditChoreNotificationEnabled}" Padding="12,10" CornerRadius="10" BorderColor="Transparent" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}" HasShadow="False" Margin="28,0,0,0">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="Remind me" VerticalOptions="Center" FontSize="13" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"/>
+                                            <Picker ItemsSource="{Binding ReminderTimeOptions}" SelectedIndex="{Binding EditSelectedReminderTimeIndex}" FontSize="13"/>
+                                        </HorizontalStackLayout>
+                                    </Frame>
+                                </VerticalStackLayout>
+                            </Frame>
+                        </VerticalStackLayout>
+                    </ScrollView>
+
+                    <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="12" Padding="20,12,20,20">
+                        <Button Grid.Column="0" Text="Cancel" Command="{Binding CancelEditCommand}" BackgroundColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}" CornerRadius="12" FontSize="15" FontAttributes="Bold" HeightRequest="48"/>
+                        <Button Grid.Column="1" Text="Save Changes" Command="{Binding SaveEditCommand}" BackgroundColor="{StaticResource WarmOrange}" TextColor="White" CornerRadius="12" FontSize="15" FontAttributes="Bold" HeightRequest="48"/>
+                    </Grid>
+                </Grid>
+            </Frame>
+        </Grid>
+
+        <!-- ═══════════════════════ TEMPLATES PANEL ═══════════════════════ -->
+        <Grid 
+            Grid.RowSpan="3"
+            IsVisible="{Binding IsTemplatePanelVisible}"
+            BackgroundColor="#99000000">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding CloseTemplatesCommand}"/>
+            </Grid.GestureRecognizers>
+
+            <Frame 
+                VerticalOptions="Center" HorizontalOptions="Center"
+                Margin="20" Padding="0" CornerRadius="24"
+                BorderColor="Transparent"
+                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}"
+                WidthRequest="360" MaximumHeightRequest="520" HasShadow="True">
+                <Frame.Shadow>
+                    <Shadow Brush="Black" Offset="0,8" Radius="24" Opacity="0.25"/>
+                </Frame.Shadow>
+                <Frame.GestureRecognizers>
+                    <TapGestureRecognizer/>
+                </Frame.GestureRecognizers>
+
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Frame Grid.Row="0" Padding="20,18" CornerRadius="24" BorderColor="Transparent" BackgroundColor="{StaticResource SoftBlue}" HasShadow="False">
+                        <VerticalStackLayout HorizontalOptions="Center" Spacing="4">
+                            <HorizontalStackLayout HorizontalOptions="Center" Spacing="10">
+                                <Label Text="📋" FontSize="22"/>
+                                <Label Text="Quick Templates" FontSize="20" FontAttributes="Bold" TextColor="White" VerticalOptions="Center"/>
+                            </HorizontalStackLayout>
+                            <Label Text="Tap a template to use it" FontSize="13" TextColor="#FFFFFFCC" HorizontalOptions="Center"/>
+                        </VerticalStackLayout>
+                    </Frame>
+
+                    <!-- FIX: Template list now has tap + swipe-to-delete for custom -->
+                    <CollectionView 
+                        Grid.Row="1"
+                        ItemsSource="{Binding ChoreTemplates}"
+                        SelectionMode="None"
+                        Margin="16,12">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:ChoreTemplate">
+                                <SwipeView Margin="0,4">
+                                    <!-- Only custom templates can be swiped to delete -->
+                                    <SwipeView.RightItems>
+                                        <SwipeItems>
+                                            <SwipeItem 
+                                                Text="🗑️ Delete"
+                                                BackgroundColor="{StaticResource CozyRed}"
+                                                IsVisible="{Binding IsDefault, Converter={StaticResource InverseBoolConverter}}"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainPageViewModel}}, Path=DeleteTemplateCommand}"
+                                                CommandParameter="{Binding .}"/>
+                                        </SwipeItems>
+                                    </SwipeView.RightItems>
+
+                                    <Frame 
+                                        Padding="14,12" CornerRadius="14"
+                                        BorderColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}"
+                                        BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}"
+                                        HasShadow="False">
+                                        <Frame.GestureRecognizers>
+                                            <!-- FIX: Tap to use template -->
+                                            <TapGestureRecognizer 
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:MainPageViewModel}}, Path=UseTemplateCommand}"
+                                                CommandParameter="{Binding .}"/>
+                                        </Frame.GestureRecognizers>
+
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                            <Frame Padding="8" CornerRadius="10" BorderColor="Transparent" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}" HasShadow="False" VerticalOptions="Center">
+                                                <Label Text="🧹" FontSize="18"/>
+                                            </Frame>
+
+                                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                                <HorizontalStackLayout Spacing="6">
+                                                    <Label 
+                                                        Text="{Binding Name}" FontSize="15" FontAttributes="Bold"
+                                                        TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"
+                                                        LineBreakMode="TailTruncation"/>
+                                                    <!-- Default/Custom badge -->
+                                                    <Frame 
+                                                        Padding="6,2" CornerRadius="6" 
+                                                        BorderColor="Transparent" HasShadow="False"
+                                                        IsVisible="{Binding IsDefault}"
+                                                        BackgroundColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}"
+                                                        VerticalOptions="Center">
+                                                        <Label Text="built-in" FontSize="9" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"/>
+                                                    </Frame>
+                                                    <Frame 
+                                                        Padding="6,2" CornerRadius="6" 
+                                                        BorderColor="Transparent" HasShadow="False"
+                                                        IsVisible="{Binding IsDefault, Converter={StaticResource InverseBoolConverter}}"
+                                                        BackgroundColor="#1A5B8FA8"
+                                                        VerticalOptions="Center">
+                                                        <Label Text="custom" FontSize="9" TextColor="{StaticResource SoftBlue}"/>
+                                                    </Frame>
+                                                </HorizontalStackLayout>
+                                                <HorizontalStackLayout Spacing="8">
+                                                    <Label Text="{Binding Category}" FontSize="12" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"/>
+                                                    <Label Text="•" FontSize="12" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"/>
+                                                    <Label Text="{Binding Priority}" FontSize="12" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}"/>
+                                                </HorizontalStackLayout>
+                                            </VerticalStackLayout>
+
+                                            <Label Grid.Column="2" Text="→" FontSize="18" TextColor="{StaticResource SoftBlue}" VerticalOptions="Center"/>
+                                        </Grid>
+                                    </Frame>
+                                </SwipeView>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <Grid Grid.Row="2" Padding="20,12,20,20">
+                        <Button Text="Close" Command="{Binding CloseTemplatesCommand}" BackgroundColor="{AppThemeBinding Light=#E8E4DF, Dark=#3D3836}" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}" CornerRadius="12" FontSize="15" FontAttributes="Bold" HeightRequest="48"/>
+                    </Grid>
+                </Grid>
+            </Frame>
+        </Grid>
+
+        <!-- ═══════════════════════ SETTINGS PANEL ═══════════════════════ -->
+        <Grid 
+            Grid.RowSpan="3"
+            IsVisible="{Binding IsSettingsPanelVisible}"
+            BackgroundColor="#99000000">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding CloseSettingsCommand}"/>
+            </Grid.GestureRecognizers>
+
+            <Frame 
+                VerticalOptions="Center" HorizontalOptions="Center"
+                Margin="20" Padding="0" CornerRadius="24"
+                BorderColor="Transparent"
+                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}"
+                WidthRequest="360" HasShadow="True">
+                <Frame.Shadow>
+                    <Shadow Brush="Black" Offset="0,8" Radius="24" Opacity="0.25"/>
+                </Frame.Shadow>
+                <Frame.GestureRecognizers>
+                    <TapGestureRecognizer/>
+                </Frame.GestureRecognizers>
+
+                <Grid RowDefinitions="Auto,Auto,Auto">
+                    <Frame Grid.Row="0" Padding="20,18" CornerRadius="24" BorderColor="Transparent" BackgroundColor="{StaticResource WarmPurple}" HasShadow="False">
+                        <HorizontalStackLayout HorizontalOptions="Center" Spacing="10">
+                            <Label Text="⚙️" FontSize="22"/>
+                            <Label Text="Settings" FontSize="20" FontAttributes="Bold" TextColor="White" VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+                    </Frame>
+
+                    <!-- FIX: Centered coming soon -->
+                    <VerticalStackLayout Grid.Row="1" Padding="24,32" Spacing="12" HorizontalOptions="Center">
+                        <Frame Padding="20" CornerRadius="16" BorderColor="Transparent" BackgroundColor="{AppThemeBinding Light=#F5F1EB, Dark=#1C1917}" HasShadow="False" HorizontalOptions="Center">
+                            <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
+                                <Label Text="🚧" FontSize="40" HorizontalOptions="Center"/>
+                                <Label Text="Coming Soon!" FontSize="18" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}" HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
+                                <Label Text="Settings are on the way" FontSize="13" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
+                            </VerticalStackLayout>
+                        </Frame>
+                    </VerticalStackLayout>
+
+                    <Grid Grid.Row="2" Padding="20,12,20,20">
+                        <Button Text="Close" Command="{Binding CloseSettingsCommand}" BackgroundColor="{StaticResource WarmPurple}" TextColor="White" CornerRadius="12" FontSize="15" FontAttributes="Bold" HeightRequest="48"/>
+                    </Grid>
+                </Grid>
+            </Frame>
+        </Grid>
+
+        <!-- ═══════════════════════ CALENDAR PANEL ═══════════════════════ -->
+        <Grid 
+            Grid.RowSpan="3"
+            IsVisible="{Binding IsCalendarPanelVisible}"
+            BackgroundColor="#99000000">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding CloseCalendarCommand}"/>
+            </Grid.GestureRecognizers>
+
+            <Frame 
+                VerticalOptions="Center" HorizontalOptions="Center"
+                Margin="20" Padding="0" CornerRadius="24"
+                BorderColor="Transparent"
+                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#292524}"
+                WidthRequest="360" HasShadow="True">
+                <Frame.Shadow>
+                    <Shadow Brush="Black" Offset="0,8" Radius="24" Opacity="0.25"/>
+                </Frame.Shadow>
+                <Frame.GestureRecognizers>
+                    <TapGestureRecognizer/>
+                </Frame.GestureRecognizers>
+
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                    <!-- Header -->
+                    <Frame Grid.Row="0" Padding="20,18" CornerRadius="24" BorderColor="Transparent" BackgroundColor="{StaticResource CalendarTeal}" HasShadow="False">
+                        <HorizontalStackLayout HorizontalOptions="Center" Spacing="10">
+                            <Label Text="📆" FontSize="22"/>
+                            <Label Text="Chore Calendar" FontSize="20" FontAttributes="Bold" TextColor="White" VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+                    </Frame>
+
+                    <!-- Month Navigation -->
+                    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Padding="20,16,20,8">
+                        <Button 
+                            Grid.Column="0" Text="◀" FontSize="16"
+                            BackgroundColor="Transparent"
+                            TextColor="{StaticResource CalendarTeal}"
+                            Command="{Binding PreviousMonthCommand}"
+                            Padding="8,4" HeightRequest="36" WidthRequest="44"/>
+                        <Label 
+                            Grid.Column="1"
+                            Text="{Binding CalendarMonthLabel}"
+                            FontSize="17" FontAttributes="Bold"
+                            TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"
+                            HorizontalOptions="Center" VerticalOptions="Center"/>
+                        <Button 
+                            Grid.Column="2" Text="▶" FontSize="16"
+                            BackgroundColor="Transparent"
+                            TextColor="{StaticResource CalendarTeal}"
+                            Command="{Binding NextMonthCommand}"
+                            Padding="8,4" HeightRequest="36" WidthRequest="44"/>
+                    </Grid>
+
+                    <!-- Weekday Headers -->
+                    <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*,*,*,*" Padding="16,0" HeightRequest="30">
+                        <Label Grid.Column="0" Text="Mo" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                        <Label Grid.Column="1" Text="Tu" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                        <Label Grid.Column="2" Text="We" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                        <Label Grid.Column="3" Text="Th" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                        <Label Grid.Column="4" Text="Fr" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                        <Label Grid.Column="5" Text="Sa" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                        <Label Grid.Column="6" Text="Su" FontSize="12" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#78716C, Dark=#A8A29E}" HorizontalOptions="Center" VerticalOptions="Center"/>
+                    </Grid>
+
+                    <!-- Calendar Grid using FlexLayout -->
+                    <CollectionView 
+                        Grid.Row="3"
+                        ItemsSource="{Binding CalendarDays}"
+                        SelectionMode="None"
+                        Margin="12,0,12,8"
+                        HeightRequest="280">
+                        <CollectionView.ItemsLayout>
+                            <GridItemsLayout Orientation="Vertical" Span="7"/>
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="viewmodels:CalendarDay">
+                                <Grid WidthRequest="44" HeightRequest="44" HorizontalOptions="Center" VerticalOptions="Center">
+                                    <!-- Today highlight -->
+                                    <Ellipse 
+                                        IsVisible="{Binding IsToday}"
+                                        Fill="{StaticResource CalendarTeal}"
+                                        WidthRequest="36" HeightRequest="36"
+                                        HorizontalOptions="Center" VerticalOptions="Center"
+                                        Opacity="0.15"/>
+                                    <!-- Day number -->
+                                    <Label 
+                                        Text="{Binding DayText}"
+                                        FontSize="14"
+                                        FontAttributes="Bold"
+                                        HorizontalOptions="Center"
+                                        VerticalOptions="Center"
+                                        TextColor="{AppThemeBinding Light=#44403C, Dark=#F5F5F4}"/>
+                                    <!-- Chore dot indicator -->
+                                    <Ellipse 
+                                        IsVisible="{Binding HasChores}"
+                                        Fill="{StaticResource WarmOrange}"
+                                        WidthRequest="6" HeightRequest="6"
+                                        HorizontalOptions="Center"
+                                        VerticalOptions="End"
+                                        Margin="0,0,0,4"/>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <!-- Close -->
+                    <Grid Grid.Row="4" Padding="20,8,20,20">
+                        <Button Text="Close" Command="{Binding CloseCalendarCommand}" BackgroundColor="{StaticResource CalendarTeal}" TextColor="White" CornerRadius="12" FontSize="15" FontAttributes="Bold" HeightRequest="48"/>
+                    </Grid>
+                </Grid>
+            </Frame>
+        </Grid>
+
+    </Grid>
+</ContentPage>

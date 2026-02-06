@@ -1,0 +1,159 @@
+﻿using ChoreCompanion.Models;
+
+namespace ChoreCompanion.Services;
+
+public class NotificationService
+{
+    private readonly List<ChoreNotification> _scheduledNotifications = new();
+    private Timer? _checkTimer;
+    private bool _isRunning;
+
+    public void StartMonitoring()
+    {
+        if (_isRunning)
+            return;
+
+        _isRunning = true;
+        // Check every minute for due chores
+        _checkTimer = new Timer(CheckForDueChores, null, TimeSpan.Zero, TimeSpan.FromMinutes(1));
+    }
+
+    public void StopMonitoring()
+    {
+        _isRunning = false;
+        _checkTimer?.Dispose();
+        _checkTimer = null;
+    }
+
+    public void ScheduleNotification(ChoreItem chore, TimeSpan reminderOffset)
+    {
+        // Remove any existing notification for this chore
+        CancelNotification(chore.Id);
+
+        var notifyTime = chore.DueDateTime.Subtract(reminderOffset);
+        
+        // Don't schedule if the notify time is in the past
+        if (notifyTime <= DateTime.Now)
+            return;
+
+        var notification = new ChoreNotification
+        {
+            ChoreId = chore.Id,
+            ChoreName = chore.Name,
+            DueDateTime = chore.DueDateTime,
+            NotifyDateTime = notifyTime,
+            IsTriggered = false
+        };
+
+        _scheduledNotifications.Add(notification);
+        System.Diagnostics.Debug.WriteLine($"Notification scheduled for '{chore.Name}' at {notifyTime}");
+    }
+
+    public void ScheduleNotificationAtDueTime(ChoreItem chore)
+    {
+        ScheduleNotification(chore, TimeSpan.Zero);
+    }
+
+    public void CancelNotification(string choreId)
+    {
+        _scheduledNotifications.RemoveAll(n => n.ChoreId == choreId);
+    }
+
+    public void CancelAllNotifications()
+    {
+        _scheduledNotifications.Clear();
+    }
+
+    private async void CheckForDueChores(object? state)
+    {
+        var now = DateTime.Now;
+        var dueNotifications = _scheduledNotifications
+            .Where(n => !n.IsTriggered && n.NotifyDateTime <= now)
+            .ToList();
+
+        foreach (var notification in dueNotifications)
+        {
+            notification.IsTriggered = true;
+            
+            // Show notification on main thread
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                await ShowNotificationAsync(notification);
+            });
+        }
+
+        // Clean up triggered notifications
+        _scheduledNotifications.RemoveAll(n => n.IsTriggered);
+    }
+
+    private async Task ShowNotificationAsync(ChoreNotification notification)
+    {
+        try
+        {
+            var timeUntilDue = notification.DueDateTime - DateTime.Now;
+            string message;
+
+            if (timeUntilDue <= TimeSpan.Zero)
+            {
+                message = $"'{notification.ChoreName}' is now due!";
+            }
+            else if (timeUntilDue.TotalMinutes < 60)
+            {
+                message = $"'{notification.ChoreName}' is due in {(int)timeUntilDue.TotalMinutes} minutes!";
+            }
+            else
+            {
+                message = $"'{notification.ChoreName}' is due in {(int)timeUntilDue.TotalHours} hours!";
+            }
+
+            // Show alert dialog
+            var currentPage = Application.Current?.Windows.FirstOrDefault()?.Page;
+            if (currentPage != null)
+            {
+                await currentPage.DisplayAlert(
+                    "⏰ Chore Reminder",
+                    message,
+                    "OK");
+
+                // Play notification sound if available
+                PlayNotificationSound();
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error showing notification: {ex.Message}");
+        }
+    }
+
+    private void PlayNotificationSound()
+    {
+        try
+        {
+            // Vibrate the device if supported
+#if ANDROID || IOS
+            if (Vibration.Default.IsSupported)
+            {
+                Vibration.Default.Vibrate(TimeSpan.FromMilliseconds(500));
+            }
+#endif
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error playing notification sound: {ex.Message}");
+        }
+    }
+
+    public List<ChoreNotification> GetScheduledNotifications()
+    {
+        return _scheduledNotifications.ToList();
+    }
+}
+
+public class ChoreNotification
+{
+    public string ChoreId { get; set; } = string.Empty;
+    public string ChoreName { get; set; } = string.Empty;
+    public DateTime DueDateTime { get; set; }
+    public DateTime NotifyDateTime { get; set; }
+    public bool IsTriggered { get; set; }
+}

@@ -1,0 +1,202 @@
+﻿using System.Collections.ObjectModel;
+using System.Windows.Input;
+using ChoreCompanion.Models;
+using ChoreCompanion.Services;
+
+namespace ChoreCompanion.ViewModels;
+
+public class MainPageViewModel : BaseViewModel
+{
+    private readonly ChoreService _choreService;
+    private bool _isDeleteMode;
+    private bool _isCreatePanelVisible;
+    private bool _isSettingsPanelVisible;
+    private string _newChoreName = string.Empty;
+    private DateTime _newChoreDate = DateTime.Today;
+    private TimeSpan _newChoreTime = DateTime.Now.TimeOfDay;
+    private bool _isRecurring;
+    private int _recurringDays = 7;
+
+    public MainPageViewModel()
+    {
+        _choreService = new ChoreService();
+        Chores = new ObservableCollection<ChoreItem>();
+        
+        // Commands
+        CreateItemCommand = new Command(ShowCreatePanel);
+        SettingsCommand = new Command(ShowSettingsPanel);
+        ToggleDeleteModeCommand = new Command(ToggleDeleteMode);
+        DeleteChoreCommand = new Command<ChoreItem>(async (chore) => await DeleteChoreAsync(chore));
+        SaveChoreCommand = new Command(async () => await SaveNewChoreAsync());
+        CancelCreateCommand = new Command(HideCreatePanel);
+        CloseSettingsCommand = new Command(HideSettingsPanel);
+        
+        // Load chores on initialization
+        Task.Run(async () => await LoadChoresAsync());
+    }
+
+    public ObservableCollection<ChoreItem> Chores { get; }
+
+    public bool IsDeleteMode
+    {
+        get => _isDeleteMode;
+        set => SetProperty(ref _isDeleteMode, value);
+    }
+
+    public bool IsCreatePanelVisible
+    {
+        get => _isCreatePanelVisible;
+        set => SetProperty(ref _isCreatePanelVisible, value);
+    }
+
+    public bool IsSettingsPanelVisible
+    {
+        get => _isSettingsPanelVisible;
+        set => SetProperty(ref _isSettingsPanelVisible, value);
+    }
+
+    public string NewChoreName
+    {
+        get => _newChoreName;
+        set => SetProperty(ref _newChoreName, value);
+    }
+
+    public DateTime NewChoreDate
+    {
+        get => _newChoreDate;
+        set => SetProperty(ref _newChoreDate, value);
+    }
+
+    public TimeSpan NewChoreTime
+    {
+        get => _newChoreTime;
+        set => SetProperty(ref _newChoreTime, value);
+    }
+
+    public bool IsRecurring
+    {
+        get => _isRecurring;
+        set => SetProperty(ref _isRecurring, value);
+    }
+
+    public int RecurringDays
+    {
+        get => _recurringDays;
+        set => SetProperty(ref _recurringDays, value);
+    }
+
+    // Commands
+    public ICommand CreateItemCommand { get; }
+    public ICommand SettingsCommand { get; }
+    public ICommand ToggleDeleteModeCommand { get; }
+    public ICommand DeleteChoreCommand { get; }
+    public ICommand SaveChoreCommand { get; }
+    public ICommand CancelCreateCommand { get; }
+    public ICommand CloseSettingsCommand { get; }
+
+    public async Task LoadChoresAsync()
+    {
+        if (IsBusy)
+            return;
+
+        try
+        {
+            IsBusy = true;
+            var chores = await _choreService.LoadChoresAsync();
+            
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                Chores.Clear();
+                foreach (var chore in chores.OrderBy(c => c.DueDateTime))
+                {
+                    Chores.Add(chore);
+                }
+            });
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void ShowCreatePanel()
+    {
+        // Reset form fields
+        NewChoreName = string.Empty;
+        NewChoreDate = DateTime.Today;
+        NewChoreTime = DateTime.Now.TimeOfDay;
+        IsRecurring = false;
+        RecurringDays = 7;
+        
+        IsCreatePanelVisible = true;
+    }
+
+    private void HideCreatePanel()
+    {
+        IsCreatePanelVisible = false;
+    }
+
+    private void ShowSettingsPanel()
+    {
+        IsSettingsPanelVisible = true;
+    }
+
+    private void HideSettingsPanel()
+    {
+        IsSettingsPanelVisible = false;
+    }
+
+    private void ToggleDeleteMode()
+    {
+        IsDeleteMode = !IsDeleteMode;
+    }
+
+    private async Task SaveNewChoreAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NewChoreName))
+            return;
+
+        var newChore = new ChoreItem
+        {
+            Name = NewChoreName.Trim(),
+            DueDateTime = NewChoreDate.Date.Add(NewChoreTime),
+            IsRecurring = IsRecurring,
+            RecurringInterval = IsRecurring ? TimeSpan.FromDays(RecurringDays) : null
+        };
+
+        var choresList = Chores.ToList();
+        await _choreService.AddChoreAsync(newChore, choresList);
+        
+        // Add to observable collection in sorted order
+        var insertIndex = Chores.Count;
+        for (int i = 0; i < Chores.Count; i++)
+        {
+            if (newChore.DueDateTime < Chores[i].DueDateTime)
+            {
+                insertIndex = i;
+                break;
+            }
+        }
+        Chores.Insert(insertIndex, newChore);
+        
+        HideCreatePanel();
+    }
+
+    private async Task DeleteChoreAsync(ChoreItem? chore)
+    {
+        if (chore == null || !IsDeleteMode)
+            return;
+
+        var choresList = Chores.ToList();
+        await _choreService.DeleteChoreAsync(chore, choresList);
+        Chores.Remove(chore);
+    }
+
+    public void RefreshOverdueStatus()
+    {
+        foreach (var chore in Chores)
+        {
+            chore.UpdateOverdueStatus();
+        }
+    }
+}

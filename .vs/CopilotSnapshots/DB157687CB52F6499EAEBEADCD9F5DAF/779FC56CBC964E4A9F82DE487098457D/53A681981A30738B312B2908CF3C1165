@@ -1,0 +1,172 @@
+﻿using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
+namespace ChoreCompanion.Models;
+
+public class ChoreTemplate : INotifyPropertyChanged
+{
+    private string _id = Guid.NewGuid().ToString();
+    private string _name = string.Empty;
+    private string _category = string.Empty;
+    private ChorePriority _priority = ChorePriority.Medium;
+    private TimeSpan? _estimatedDuration;
+    private string _notes = string.Empty;
+    private bool _isRecurring;
+    private int _recurringDays = 7;
+    private bool _isDefault;
+
+    public string Id
+    {
+        get => _id;
+        set => SetProperty(ref _id, value);
+    }
+
+    public string Name
+    {
+        get => _name;
+        set => SetProperty(ref _name, value);
+    }
+
+    public string Category
+    {
+        get => _category;
+        set => SetProperty(ref _category, value);
+    }
+
+    public ChorePriority Priority
+    {
+        get => _priority;
+        set
+        {
+            if (SetProperty(ref _priority, value))
+            {
+                OnPropertyChanged(nameof(PriorityDisplay));
+            }
+        }
+    }
+
+    public TimeSpan? EstimatedDuration
+    {
+        get => _estimatedDuration;
+        set
+        {
+            if (SetProperty(ref _estimatedDuration, value))
+            {
+                OnPropertyChanged(nameof(FormattedDuration));
+            }
+        }
+    }
+
+    public string Notes
+    {
+        get => _notes;
+        set => SetProperty(ref _notes, value);
+    }
+
+    public bool IsRecurring
+    {
+        get => _isRecurring;
+        set => SetProperty(ref _isRecurring, value);
+    }
+
+    public int RecurringDays
+    {
+        get => _recurringDays;
+        set => SetProperty(ref _recurringDays, value);
+    }
+
+    /// <summary>
+    /// Indicates if this is a default template that cannot be deleted
+    /// </summary>
+    public bool IsDefault
+    {
+        get => _isDefault;
+        set => SetProperty(ref _isDefault, value);
+    }
+
+    public string PriorityDisplay => Priority switch
+    {
+        ChorePriority.Low => "🟢 Low",
+        ChorePriority.Medium => "🟡 Medium",
+        ChorePriority.High => "🔴 High",
+        _ => "🟡 Medium"
+    };
+
+    public string FormattedDuration
+    {
+        get
+        {
+            if (!EstimatedDuration.HasValue)
+                return string.Empty;
+
+            var duration = EstimatedDuration.Value;
+            if (duration.TotalHours >= 1)
+                return $"{(int)duration.TotalHours}h {duration.Minutes}m";
+            return $"{duration.Minutes}m";
+        }
+    }
+
+    public string TemplateIcon => Category.ToLowerInvariant() switch
+    {
+        "kitchen" => "🍳",
+        "bathroom" => "🚿",
+        "bedroom" => "🛏️",
+        "laundry" => "🧺",
+        "outdoor" => "🌳",
+        "general" => "🏠",
+        _ => "📋"
+    };
+
+    /// <summary>
+    /// Creates a new ChoreItem from this template
+    /// </summary>
+    public ChoreItem CreateChore(DateTime dueDateTime)
+    {
+        return new ChoreItem
+        {
+            Name = Name,
+            Category = Category,
+            Priority = Priority,
+            EstimatedDuration = EstimatedDuration,
+            Notes = Notes,
+            IsRecurring = IsRecurring,
+            RecurringInterval = IsRecurring ? TimeSpan.FromDays(RecurringDays) : null,
+            DueDateTime = dueDateTime
+        };
+    }
+
+    /// <summary>
+    /// Creates a template from an existing ChoreItem
+    /// </summary>
+    public static ChoreTemplate FromChore(ChoreItem chore)
+    {
+        return new ChoreTemplate
+        {
+            Name = chore.Name,
+            Category = chore.Category,
+            Priority = chore.Priority,
+            EstimatedDuration = chore.EstimatedDuration,
+            Notes = chore.Notes,
+            IsRecurring = chore.IsRecurring,
+            RecurringDays = chore.RecurringInterval?.Days ?? 7,
+            IsDefault = false
+        };
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    protected bool SetProperty<T>(ref T storage, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(storage, value))
+            return false;
+
+        storage = value;
+        OnPropertyChanged(propertyName);
+        return true;
+    }
+}
